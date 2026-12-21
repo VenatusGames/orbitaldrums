@@ -134,6 +134,10 @@ input,textarea{width:100%;padding:12px 14px;display:block;margin-top:6px;backgro
 textarea{resize:vertical}
 ::placeholder{color:#bab4c6}
 form .action{width:100%;margin-top:6px}
+form .action:disabled{cursor:wait;opacity:.75;transform:none}
+form input[hidden],form small:empty{display:none}
+form [role=status]{color:var(--aqua);overflow-wrap:anywhere}
+form [role=status].error{color:#ffc9bd}
 small{display:block;color:#ded5ed;margin-top:12px}
 form small{text-align:center}
 .follow>img{width:44%;margin:auto}

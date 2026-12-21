@@ -126,17 +126,62 @@ if (dialog) {
 }
 
 const booking = find('.booking form');
-booking?.addEventListener('submit', e => {
+booking?.addEventListener('input', e => {
+  e.target.setCustomValidity('');
+  booking.querySelector('[role=status]').textContent = '';
+});
+booking?.addEventListener('submit', async e => {
   e.preventDefault();
-  const fields = new FormData(booking);
-  const date = fields.get('date').trim();
-  const place = fields.get('location').trim();
-  const subject = ['Orbital booking inquiry', date, place].filter(Boolean).join(' – ');
-  const body = ['Hi Orbital,', '', fields.get('message').trim(), '',
-    'Date: ' + (date || 'Flexible'), 'Location: ' + (place || 'To be confirmed'),
-    '', 'Thanks,', fields.get('name').trim()].join('\r\n');
-  location.href = booking.action + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  find('[role=status]').textContent = 'If no draft opens, email orbitaldrumline@gmail.com directly.';
+  const button = booking.querySelector('button[type=submit]');
+  const status = booking.querySelector('[role=status]');
+  if (button.disabled) return;
+  for (const field of booking.querySelectorAll('[required]')) {
+    if (!field.value.trim()) {
+      field.setCustomValidity('Please fill out this field.');
+      field.reportValidity();
+      return;
+    }
+  }
+
+  // Keep a regular form action for browsers without JavaScript.
+  const endpoint = new URL(booking.action);
+  endpoint.pathname = '/ajax' + endpoint.pathname;
+  const data = new FormData(booking);
+  const controller = new AbortController();
+  const slow = setTimeout(() => {
+    status.textContent = 'Still sending. Please keep this page open.';
+  }, 10000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Sending…';
+  booking.setAttribute('aria-busy', 'true');
+  status.classList.remove('error');
+  status.textContent = '';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST', headers: {Accept:'application/json'}, body: data, signal: controller.signal
+    });
+    const result = await response.json();
+    if (/activat|confirm your email/i.test(result.message || '')) {
+      status.classList.add('error');
+      status.textContent = 'The form is awaiting activation. Please email orbitaldrumline@gmail.com directly.';
+      return;
+    }
+    if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission unconfirmed');
+    const current = new FormData(booking);
+    if ([...data].every(([key, value]) => current.get(key) === value)) booking.reset();
+    status.textContent = 'Thanks! Your inquiry was submitted. We’ll reply by email.';
+  } catch {
+    status.classList.add('error');
+    status.textContent = 'We couldn’t confirm your submission. Try again or email orbitaldrumline@gmail.com.';
+  } finally {
+    clearTimeout(slow);
+    clearTimeout(timeout);
+    booking.removeAttribute('aria-busy');
+    button.disabled = false;
+    button.textContent = label;
+  }
 });
 
 const share = find('#share');

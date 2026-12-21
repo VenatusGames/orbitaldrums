@@ -10,8 +10,8 @@
   <link rel="icon" type="image/png" href="../assets/orbital.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icon.svg?v=2">
   <style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
-  <link rel="stylesheet" href="../style.css">
-  <script src="../site.js" defer></script>
+  <link rel="stylesheet" href="../style.css?v=booking-2">
+  <script src="../site.js?v=booking-2" defer></script>
 </head>
 <body class="contact-us">
   <div class="sky" aria-hidden="true"></div>
@@ -30,17 +30,23 @@
         <p class="label">Contact / Book</p>
         <h1>Book Orbital</h1>
         <p>Planning a show? Tell us when and where you’d like us to play. We’ll follow up about availability, the set and pricing.</p>
-        <p>For bookings or general questions, email us directly.</p>
+        <p>Prefer to email us directly?</p>
         <a class="out" href="mailto:orbitaldrumline@gmail.com">orbitaldrumline@gmail.com</a>
       </div>
-      <form action="mailto:orbitaldrumline@gmail.com" method="post" enctype="text/plain">
+      <form action="https://formsubmit.co/568f34f0ef5ffe4a5803ea0702777dbd" method="post">
         <h2>Event details</h2>
+        <input type="hidden" name="_subject" value="Orbital Drumline booking inquiry">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_url" value="https://orbitaldrums.com/contact-us/">
+        <input type="text" name="_honey" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
         <label>Your name<input name="name" autocomplete="name" required maxlength="90"></label>
-        <label>Event date<input name="date" placeholder="Date or date range" maxlength="90"></label>
-        <label>Location<input name="location" placeholder="Venue, city and state" maxlength="160"></label>
+        <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
+        <label>Event date (optional)<input name="date" placeholder="Date or date range" maxlength="90"></label>
+        <label>Location (optional)<input name="location" placeholder="Venue, city and state" maxlength="160"></label>
         <label>About the event<textarea name="message" rows="3" placeholder="What’s the occasion? How long is the set?" maxlength="900" required></textarea></label>
-        <button class="action">Create email draft ↗</button>
-        <small role="status">Review and send the draft in your email app.</small>
+        <button class="action" type="submit">Send inquiry</button>
+        <small role="status" aria-live="polite"></small>
+        <small>FormSubmit forwards your details to Orbital Drumline.</small>
       </form>
     </section>
   </main>
