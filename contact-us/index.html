@@ -10,8 +10,8 @@
   <link rel="icon" type="image/png" href="../assets/orbital.png">
   <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icon.svg?v=2">
   <style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
-  <link rel="stylesheet" href="../style.css?v=booking-2">
-  <script src="../site.js?v=booking-2" defer></script>
+  <link rel="stylesheet" href="../style.css?v=booking-3">
+  <script src="../site.js?v=booking-3" defer></script>
 </head>
 <body class="contact-us">
   <div class="sky" aria-hidden="true"></div>
@@ -46,6 +46,12 @@
         <label>About the event<textarea name="message" rows="3" placeholder="What’s the occasion? How long is the set?" maxlength="900" required></textarea></label>
         <button class="action" type="submit">Send inquiry</button>
         <small role="status" aria-live="polite"></small>
+        <div class="booking-help" hidden>
+          <button type="button" class="copy-inquiry">Copy inquiry details</button>
+          <small class="copy-note" aria-live="polite"></small>
+          <textarea readonly hidden rows="6" aria-label="Inquiry details to copy"></textarea>
+          <small>For follow-up, email <a href="mailto:orbitaldrumline@gmail.com">orbitaldrumline@gmail.com</a>.</small>
+        </div>
         <small>FormSubmit forwards your details to Orbital Drumline.</small>
       </form>
     </section>

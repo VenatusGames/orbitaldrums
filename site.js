@@ -125,64 +125,115 @@ if (dialog) {
   });
 }
 
-const booking = find('.booking form');
-booking?.addEventListener('input', e => {
-  e.target.setCustomValidity('');
-  booking.querySelector('[role=status]').textContent = '';
-});
-booking?.addEventListener('submit', async e => {
-  e.preventDefault();
-  const button = booking.querySelector('button[type=submit]');
-  const status = booking.querySelector('[role=status]');
-  if (button.disabled) return;
-  for (const field of booking.querySelectorAll('[required]')) {
-    if (!field.value.trim()) {
-      field.setCustomValidity('Please fill out this field.');
-      field.reportValidity();
-      return;
+function setupBooking(form) {
+  const button = form.querySelector('button[type=submit]');
+  const status = form.querySelector('[role=status]');
+  const help = form.querySelector('.booking-help');
+  const copyNote = help.querySelector('.copy-note');
+  const manualCopy = help.querySelector('textarea');
+  const endpoint = new URL(form.action);
+  endpoint.pathname = '/ajax' + endpoint.pathname;
+  let unconfirmed = false;
+
+  function showStatus(text, showHelp = false) {
+    status.classList.toggle('error', showHelp);
+    status.textContent = text;
+    help.hidden = !showHelp;
+    const bounds = status.getBoundingClientRect();
+    if (bounds.top > 0 && bounds.top < innerHeight + 100 && bounds.bottom > innerHeight) {
+      status.scrollIntoView({block: 'nearest'});
     }
   }
 
-  // Keep a regular form action for browsers without JavaScript.
-  const endpoint = new URL(booking.action);
-  endpoint.pathname = '/ajax' + endpoint.pathname;
-  const data = new FormData(booking);
-  const controller = new AbortController();
-  const slow = setTimeout(() => {
-    status.textContent = 'Still sending. Please keep this page open.';
-  }, 10000);
-  const timeout = setTimeout(() => controller.abort(), 60000);
-  const label = button.textContent;
-  button.disabled = true;
-  button.textContent = 'Sending…';
-  booking.setAttribute('aria-busy', 'true');
-  status.classList.remove('error');
-  status.textContent = '';
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST', headers: {Accept:'application/json'}, body: data, signal: controller.signal
-    });
-    const result = await response.json();
-    if (/activat|confirm your email/i.test(result.message || '')) {
-      status.classList.add('error');
-      status.textContent = 'The form is awaiting activation. Please email orbitaldrumline@gmail.com directly.';
-      return;
-    }
-    if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission unconfirmed');
-    const current = new FormData(booking);
-    if ([...data].every(([key, value]) => current.get(key) === value)) booking.reset();
-    status.textContent = 'Thanks! Your inquiry was submitted. We’ll reply by email.';
-  } catch {
-    status.classList.add('error');
-    status.textContent = 'We couldn’t confirm your submission. Try again or email orbitaldrumline@gmail.com.';
-  } finally {
-    clearTimeout(slow);
-    clearTimeout(timeout);
-    booking.removeAttribute('aria-busy');
-    button.disabled = false;
-    button.textContent = label;
+  function clearCopy() {
+    manualCopy.hidden = true;
+    manualCopy.value = '';
+    copyNote.textContent = '';
   }
-});
+
+  help.querySelector('.copy-inquiry').addEventListener('click', async () => {
+    const data = new FormData(form);
+    const text = [
+      'Orbital Drumline booking inquiry', '',
+      'Name: ' + data.get('name'), 'Email: ' + data.get('email'),
+      'Date: ' + (data.get('date') || 'To be confirmed'),
+      'Location: ' + (data.get('location') || 'To be confirmed'),
+      '', data.get('message')
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      copyNote.textContent = 'Inquiry details copied.';
+    } catch {
+      manualCopy.value = text;
+      manualCopy.hidden = false;
+      manualCopy.select();
+      copyNote.textContent = 'Select and copy the text below.';
+    }
+  });
+
+  form.addEventListener('input', event => {
+    event.target.setCustomValidity('');
+    clearCopy();
+    if (!button.disabled && !unconfirmed) showStatus('');
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    for (const field of form.querySelectorAll('[required]')) {
+      if (!field.value.trim()) {
+        field.setCustomValidity('Please fill out this field.');
+        field.reportValidity();
+        return;
+      }
+    }
+    if (unconfirmed && !window.confirm('Your previous inquiry may already have arrived. Send another copy?')) return;
+
+    const data = new FormData(form);
+    const controller = new AbortController();
+    clearCopy();
+    showStatus('');
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    unconfirmed = false;
+
+    // FormSubmit can deliver the email before its HTTP response arrives.
+    // Offer a fallback promptly while still listening for that same response.
+    const slow = setTimeout(() => {
+      button.hidden = true;
+      showStatus('Delivery unconfirmed. Your inquiry may already be in our inbox. Please avoid resending while we wait for confirmation.', true);
+    }, 10000);
+    const timeout = setTimeout(() => controller.abort(), 120000);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST', headers: {Accept:'application/json'}, body: data, signal: controller.signal
+      });
+      const result = await response.json();
+      if (/activat|confirm your email/i.test(result.message || '')) {
+        showStatus('The form is awaiting activation. Please email us directly.', true);
+        return;
+      }
+      if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission unconfirmed');
+      const current = new FormData(form);
+      const unchanged = [...data].every(([key, value]) => current.get(key) === value);
+      if (unchanged) form.reset();
+      showStatus(unchanged ? 'Thanks! Your inquiry was submitted. We’ll reply by email.'
+        : 'Your original inquiry was submitted. Your latest edits are still here.');
+    } catch {
+      unconfirmed = true;
+      showStatus('Delivery unconfirmed. Your inquiry may already have arrived. Keep a copy for your records before deciding whether to resend.', true);
+    } finally {
+      clearTimeout(slow);
+      clearTimeout(timeout);
+      button.disabled = false;
+      button.hidden = false;
+      button.textContent = unconfirmed ? 'Send again' : 'Send inquiry';
+    }
+  });
+}
+
+const booking = find('.booking form');
+if (booking) setupBooking(booking);
 
 const share = find('#share');
 share?.addEventListener('click', async () => {

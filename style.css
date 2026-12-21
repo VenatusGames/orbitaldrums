@@ -135,7 +135,11 @@ textarea{resize:vertical}
 ::placeholder{color:#bab4c6}
 form .action{width:100%;margin-top:6px}
 form .action:disabled{cursor:wait;opacity:.75;transform:none}
-form input[hidden],form small:empty{display:none}
+form [hidden],form small:empty{display:none}
+.booking-help{text-align:center;overflow-wrap:anywhere}
+.booking-help a{color:var(--aqua);text-decoration:underline}
+.copy-inquiry{border:1px solid var(--aqua);color:var(--aqua);padding:11px 22px;border-radius:100px;margin-top:14px;font-weight:600}
+.copy-inquiry:hover{background:#69e8ed18}
 form [role=status]{color:var(--aqua);overflow-wrap:anywhere}
 form [role=status].error{color:#ffc9bd}
 small{display:block;color:#ded5ed;margin-top:12px}
