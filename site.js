@@ -133,7 +133,9 @@ function setupBooking(form) {
   const manualCopy = help.querySelector('textarea');
   const endpoint = new URL(form.action);
   endpoint.pathname = '/ajax' + endpoint.pathname;
+  const idleLabel = button.textContent;
   let unconfirmed = false;
+  let resetLabel;
 
   function showStatus(text, showHelp = false) {
     status.classList.toggle('error', showHelp);
@@ -174,7 +176,11 @@ function setupBooking(form) {
   form.addEventListener('input', event => {
     event.target.setCustomValidity('');
     clearCopy();
-    if (!button.disabled && !unconfirmed) showStatus('');
+    if (!button.disabled && !unconfirmed) {
+      clearTimeout(resetLabel);
+      button.textContent = idleLabel;
+      showStatus('');
+    }
   });
 
   form.addEventListener('submit', async event => {
@@ -191,19 +197,16 @@ function setupBooking(form) {
 
     const data = new FormData(form);
     const controller = new AbortController();
+    clearTimeout(resetLabel);
     clearCopy();
     showStatus('');
     button.disabled = true;
-    button.textContent = 'Sending…';
+    button.textContent = 'Sending...';
     unconfirmed = false;
 
-    // FormSubmit can deliver the email before its HTTP response arrives.
-    // Offer a fallback promptly while still listening for that same response.
-    const slow = setTimeout(() => {
-      button.hidden = true;
-      showStatus('Delivery unconfirmed. Your inquiry may already be in our inbox. Please avoid resending while we wait for confirmation.', true);
-    }, 10000);
+    // A slow response can follow a delivered email. Keep waiting without retrying.
     const timeout = setTimeout(() => controller.abort(), 120000);
+    let sent = false;
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: {Accept:'application/json'}, body: data, signal: controller.signal
@@ -213,21 +216,19 @@ function setupBooking(form) {
         showStatus('The form is awaiting activation. Please email us directly.', true);
         return;
       }
-      if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission unconfirmed');
+      if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission not accepted');
       const current = new FormData(form);
       const unchanged = [...data].every(([key, value]) => current.get(key) === value);
       if (unchanged) form.reset();
-      showStatus(unchanged ? 'Thanks! Your inquiry was submitted. We’ll reply by email.'
-        : 'Your original inquiry was submitted. Your latest edits are still here.');
+      sent = true;
     } catch {
       unconfirmed = true;
-      showStatus('Delivery unconfirmed. Your inquiry may already have arrived. Keep a copy for your records before deciding whether to resend.', true);
+      help.hidden = false;
     } finally {
-      clearTimeout(slow);
       clearTimeout(timeout);
       button.disabled = false;
-      button.hidden = false;
-      button.textContent = unconfirmed ? 'Send again' : 'Send inquiry';
+      button.textContent = sent ? 'Sent!' : unconfirmed ? 'Try again' : idleLabel;
+      if (sent) resetLabel = setTimeout(() => { button.textContent = idleLabel; }, 5000);
     }
   });
 }
